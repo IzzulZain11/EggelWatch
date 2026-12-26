@@ -21,6 +21,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.dialsender.ble.BleManager;
+import com.example.dialsender.nav.MapsSamples;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -39,7 +40,7 @@ public class DeveloperToolsActivity extends AppCompatActivity implements BleMana
     private com.example.dialsender.theme.ThemeManager.AppTheme theme;
 
 
-    private TextView txtLog, txtLogCount, txtFindPhone;
+    private TextView txtLog, txtLogCount, txtFindPhone, txtMaps;
     private ScrollView logScroll;
     private BleManager ble;
 
@@ -150,6 +151,32 @@ public class DeveloperToolsActivity extends AppCompatActivity implements BleMana
         logBtns.addView(btnClear);
         root.addView(logBtns);
 
+        // --- Google Maps examples ---
+        root.addView(sectionLabel(getString(R.string.devtools_maps_section)));
+        TextView mapsHint = new TextView(this);
+        mapsHint.setText(R.string.devtools_maps_hint);
+        mapsHint.setTextColor(theme.textSecondary);
+        mapsHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        root.addView(mapsHint);
+        txtMaps = new TextView(this);
+        txtMaps.setTextColor(theme.textMuted);
+        txtMaps.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        txtMaps.setPadding(0, dp(6), 0, dp(6));
+        root.addView(txtMaps);
+        LinearLayout mapsBtns = new LinearLayout(this);
+        Button mapsSave = new Button(this);
+        mapsSave.setText(R.string.save);
+        mapsSave.setOnClickListener(v -> saveMaps());
+        Button mapsClear = new Button(this);
+        mapsClear.setText(R.string.action_clear);
+        mapsClear.setOnClickListener(v -> {
+            MapsSamples.clear(this);
+            refreshMaps();
+        });
+        mapsBtns.addView(mapsSave, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        mapsBtns.addView(mapsClear, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(mapsBtns);
+
         outer.addView(root);
         setContentView(outer);
     }
@@ -169,6 +196,33 @@ public class DeveloperToolsActivity extends AppCompatActivity implements BleMana
         super.onResume();
         ble.addListener(this);
         refreshLog();
+        refreshMaps();
+    }
+
+    private void refreshMaps() {
+        txtMaps.setText(getString(R.string.devtools_maps_count, MapsSamples.count(this)));
+    }
+
+    /** To Downloads, where the user can find it; to the app's own folder where Android does not allow that. */
+    private void saveMaps() {
+        if (MapsSamples.count(this) == 0) {
+            Toast.makeText(this, R.string.devtools_maps_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String name = "maps_samples_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".zip";
+        File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        String error = "";
+        for (File dir : new File[] { downloads, getExternalFilesDir(null) }) {
+            File f = new File(dir, name);
+            try (java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+                MapsSamples.zip(this, out);
+                Toast.makeText(this, getString(R.string.devtools_saved_fmt, f.getAbsolutePath()), Toast.LENGTH_LONG).show();
+                return;
+            } catch (Exception e) {
+                error = String.valueOf(e.getMessage());
+            }
+        }
+        Toast.makeText(this, getString(R.string.error_fmt, error), Toast.LENGTH_LONG).show();
     }
 
     @Override

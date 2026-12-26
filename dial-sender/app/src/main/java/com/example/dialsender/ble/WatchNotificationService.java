@@ -2,11 +2,18 @@ package com.example.dialsender.ble;
 
 import android.app.Notification;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
 import androidx.core.app.NotificationCompat;
+
+import com.example.dialsender.nav.ArrowReader;
+import com.example.dialsender.nav.MapsCard;
+import com.example.dialsender.nav.MapsSamples;
+import com.example.dialsender.nav.NavPacer;
+import com.example.dialsender.nav.Turn;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -25,6 +32,8 @@ public class WatchNotificationService extends NotificationListenerService {
     private static final String PREF_NOTIF_PACKAGES = "notif_enabled_packages";
     private static final int CATEGORY_CALL = 1;
     private static final int CATEGORY_MESSAGE = 127; // 0x7F = generic message category in watch firmware
+
+    private final NavPacer pacer = new NavPacer();
 
     private SharedPreferences prefs;
     private Set<String> enabledPackages = new HashSet<>();
@@ -59,10 +68,15 @@ public class WatchNotificationService extends NotificationListenerService {
     public void onNotificationPosted(StatusBarNotification sbn) {
         if (sbn == null) return;
 
+        String pkg = sbn.getPackageName();
+        // Before the connection check: examples are worth keeping without the watch too.
+        if (isNavigation(sbn)) {
+            if (enabledPackages.contains(pkg)) onNavigation(sbn);
+            return;
+        }
+
         BleManager ble = BleManager.getInstance(getApplicationContext());
         if (!ble.isSessionReady()) return;
-
-        String pkg = sbn.getPackageName();
 
         // Skip our own notifications
         if (pkg.equals(getPackageName())) return;
@@ -70,7 +84,7 @@ public class WatchNotificationService extends NotificationListenerService {
         // Check whitelist
         if (!enabledPackages.contains(pkg)) return;
 
-        // Skip ongoing/non-clearable notifications (service, media, navigation)
+        // Skip ongoing/non-clearable notifications (service, media)
         if (!sbn.isClearable()) return;
 
         // Skip group summary notifications (no real content)
@@ -91,5 +105,61 @@ public class WatchNotificationService extends NotificationListenerService {
         if (pkg.equals(android.provider.Telephony.Sms.getDefaultSmsPackage(this)) && !SmsReplies.load(this).isEmpty())
             phone = SmsReplies.number(notif);
         ble.sendNotification(category, title, content, pkg, phone);
+    }
+
+    @Override
+    public void onNotificationRemoved(StatusBarNotification sbn) {
+        if (sbn != null && isNavigation(sbn)) pacer.reset();
+    }
+
+    /** Google Maps while it guides; not its downloads or location sharing, which are ongoing too. */
+    private static boolean isNavigation(StatusBarNotification sbn) {
+        if (!MapsCard.PACKAGE.equals(sbn.getPackageName()) || sbn.isClearable()) return false;
+        Notification n = sbn.getNotification();
+        if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return false;
+        return Notification.CATEGORY_NAVIGATION.equals(n.category) || !card(n, null).empty();
+    }
+
+    private static MapsCard card(Notification n, Turn icon) {
+        return MapsCard.of(n.extras.getCharSequence(NotificationCompat.EXTRA_TITLE),
+                n.extras.getCharSequence(NotificationCompat.EXTRA_TEXT),
+                n.extras.getCharSequence(NotificationCompat.EXTRA_SUB_TEXT), icon);
+    }
+
+    private void onNavigation(StatusBarNotification sbn) {
+        Notification n = sbn.getNotification();
+        Bitmap large = largeIcon(n);
+        Turn icon = null;
+        if (large != null) {
+            int w = large.getWidth(), h = large.getHeight();
+            int[] px = new int[w * h];
+            large.getPixels(px, 0, w, 0, 0, w, h);
+            icon = ArrowReader.read(px, w, h);
+        }
+        MapsCard card = card(n, icon);
+        MapsSamples.add(this, n, android.os.Build.VERSION.SDK_INT >= 26 ? n.getChannelId() : "", large, icon, card);
+
+        BleManager ble = BleManager.getInstance(getApplicationContext());
+        if (!ble.isSessionReady() || card.watchTitle().isEmpty()) return;
+        if (pacer.offer(card, android.os.SystemClock.elapsedRealtime()))
+            ble.sendNotification(CATEGORY_MESSAGE, card.watchTitle(), card.watchBody(), sbn.getPackageName());
+    }
+
+    /** The large icon as readable pixels, at most 256 px a side, or null. */
+    private Bitmap largeIcon(Notification n) {
+        try {
+            android.graphics.drawable.Icon i = n.getLargeIcon();
+            android.graphics.drawable.Drawable d = i == null ? null : i.loadDrawable(this);
+            if (d == null) return null;
+            int w = d.getIntrinsicWidth(), h = d.getIntrinsicHeight();
+            if (w <= 0 || h <= 0) return null;
+            float k = Math.min(1f, 256f / Math.max(w, h));
+            Bitmap b = Bitmap.createBitmap(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, b.getWidth(), b.getHeight());
+            d.draw(new android.graphics.Canvas(b));
+            return b;
+        } catch (Exception e) {
+            return null; // another app's picture: never a reason to lose the text
+        }
     }
 }

@@ -3341,6 +3341,11 @@ public class BleManager {
      */
     public void sendUserProfile() {
         if (!isSessionReady()) return;
+        // Saved together by the profile dialog. Until then the watch keeps what it has, not our defaults.
+        if (!prefs.contains("profile_age")) {
+            log("USER_PROFILE not set in the app: not sent");
+            return;
+        }
 
         int gender = prefs.getInt("profile_gender", GENDER_MALE);
         int age = prefs.getInt("profile_age", 30);

@@ -84,8 +84,9 @@ public final class AppUpdater {
 
     // ------------------------------------------------------------------ check
 
+    /** Off unless asked for: the releases are the original Fogg's, and signed with its key they cannot install over this fork. */
     public static boolean autoEnabled(Context c) {
-        return prefs(c).getBoolean(K_AUTO, true);
+        return prefs(c).getBoolean(K_AUTO, false);
     }
 
     public static void setAutoEnabled(Context c, boolean on) {

@@ -79,11 +79,8 @@ public class StockMarketManager {
         SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         List<StockItem> list = new ArrayList<>();
         if (!sp.getBoolean(KEY_STOCKS_INITIALIZED, false)) {
+            // Starts empty: made-up prices used to be sent to the watch on the first connection.
             sp.edit().putBoolean(KEY_STOCKS_INITIALIZED, true).apply();
-            // Default stock presets on fresh install only
-            list.add(new StockItem(1, "AAPL", "Apple Inc.", 228.50f, 2.45f, 1.08f, 3500.0f));
-            list.add(new StockItem(2, "GOOGL", "Alphabet Inc.", 165.20f, -1.15f, -0.69f, 2050.0f));
-            list.add(new StockItem(3, "MSFT", "Microsoft Corp.", 415.80f, 3.80f, 0.92f, 3100.0f));
             saveStocks(context, list);
             return list;
         }

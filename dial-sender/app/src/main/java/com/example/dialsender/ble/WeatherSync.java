@@ -27,8 +27,8 @@ import java.util.Locale;
  * for the phone's last known location and pushes it to the watch via
  * {@link BleManager#sendWeather}.
  *
- * Runs entirely on a background thread. If location is unavailable it falls back
- * to a default coordinate so the feature still demonstrates end-to-end.
+ * Runs entirely on a background thread. Without a location nothing is fetched or
+ * sent: another city's weather on the watch is worse than none.
  *
  * NOTE: the watch-side weather byte layout used by {@link BleManager#sendWeather}
  * is not yet verified against a real capture (see the warning there). The
@@ -38,9 +38,9 @@ import java.util.Locale;
 public final class WeatherSync {
     private static final String TAG = "WeatherSync";
 
-    // Fallback location (Mérida, MX) used only when no fix is available.
-    private static final double FALLBACK_LAT = 20.97;
-    private static final double FALLBACK_LON = -89.62;
+    /** Mérida, MX: what Fogg stored as the "last position" when it had none. Not a position to reuse. */
+    private static final double OLD_DEFAULT_LAT = 20.97;
+    private static final double OLD_DEFAULT_LON = -89.62;
 
     private WeatherSync() {
     }
@@ -54,6 +54,10 @@ public final class WeatherSync {
         final Context appCtx = context.getApplicationContext();
         new Thread(() -> {
             double[] loc = currentLocation(appCtx);
+            if (loc == null) {
+                Log.i(TAG, "no location: no weather");
+                return;
+            }
             // Retry a few times: right after launch the network/DNS may not be
             // ready yet (observed transient "Unable to resolve host").
             for (int attempt = 1; attempt <= 4; attempt++) {
@@ -114,7 +118,7 @@ public final class WeatherSync {
      *    or IP/VPN-derived position),
      * 2. the most recent last-known fix across providers,
      * 3. the coordinates of the last successful weather fetch,
-     * 4. a hardcoded fallback.
+     * 4. none: null.
      */
     private static double[] currentLocation(Context ctx) {
         try {
@@ -156,9 +160,10 @@ public final class WeatherSync {
                 ctx.getSharedPreferences("dial_sender_prefs", Context.MODE_PRIVATE);
         float lat = prefs.getFloat("weather_lat", Float.NaN);
         float lon = prefs.getFloat("weather_lon", Float.NaN);
-        if (!Float.isNaN(lat) && !Float.isNaN(lon))
+        boolean oldDefault = Math.abs(lat - OLD_DEFAULT_LAT) < 0.001 && Math.abs(lon - OLD_DEFAULT_LON) < 0.001;
+        if (!Float.isNaN(lat) && !Float.isNaN(lon) && !oldDefault)
             return new double[] { lat, lon };
-        return new double[] { FALLBACK_LAT, FALLBACK_LON };
+        return null;
     }
 
     /** Requests one fresh location fix (GPS preferred, network fallback), max ~12 s. */
