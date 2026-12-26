@@ -77,7 +77,8 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         
         ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+            // -Pabis=arm64-v8a builds a much smaller APK for one kind of phone.
+            abiFilters(*(project.findProperty("abis") ?: "armeabi-v7a,arm64-v8a,x86,x86_64").toString().split(","))
         }
 
         python {
@@ -100,6 +101,10 @@ android {
             }
         }
     }
+
+    // A small build also compresses its native libraries.
+    if (project.hasProperty("abis"))
+        packagingOptions { jniLibs { useLegacyPackaging true } }
 
     buildTypes {
         debug {
