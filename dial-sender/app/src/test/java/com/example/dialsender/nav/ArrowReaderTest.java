@@ -51,6 +51,10 @@ public class ArrowReaderTest {
         return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
     }
 
+    static int[] rightArrow(int size) {
+        return new Pic(size, 0).line(2, WHITE, 6, 21, 6, 10, 18, 10).head(false, 2, 5, 20, 10, 90).px;
+    }
+
     private interface Draw {
         Pic on(Pic p, boolean filled, double stroke);
     }

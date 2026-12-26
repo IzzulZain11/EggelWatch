@@ -10,7 +10,7 @@ public class LocaleHelper {
 
     private static final String PREF_NAME = "dial_sender_prefs";
     private static final String KEY = "app_language";
-    private static final String DEFAULT = "es";
+    private static final String DEFAULT = "en";
 
     public static String getSavedLanguage(Context context) {
         return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
