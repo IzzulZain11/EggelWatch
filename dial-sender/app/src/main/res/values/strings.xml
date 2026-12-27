@@ -1666,5 +1666,4 @@ El dial queda guardado. Para bajarlo, reduce el área o los fotogramas de la ani
     <string name="devtools_maps_section">EJEMPLOS DE GOOGLE MAPS</string>
     <string name="devtools_maps_hint">Mientras Google Maps te guía, aquí se guardan sus notificaciones para aprender cómo muestra cada giro. Contienen nombres de calles y no salen de este teléfono hasta que las guardes o las borres.</string>
     <string name="devtools_maps_count">%1$d ejemplos</string>
-    <string name="devtools_maps_none">Aún no hay ejemplos: inicia una ruta en Google Maps</string>
 </resources>

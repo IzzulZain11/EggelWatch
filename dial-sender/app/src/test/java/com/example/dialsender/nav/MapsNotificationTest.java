@@ -58,7 +58,7 @@ public class MapsNotificationTest {
 
     private Map<String, String> saved() throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        MapsSamples.zip(c, out);
+        MapsSamples.zip(c, "log", out);
         Map<String, String> files = new HashMap<>();
         ZipInputStream z = new ZipInputStream(new ByteArrayInputStream(out.toByteArray()));
         for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
@@ -80,13 +80,18 @@ public class MapsNotificationTest {
         assertEquals("RIGHT", o.getString("turn"));
         assertEquals("200 m", o.getJSONObject("extras").getString("android.title"));
         assertTrue(files.containsKey(o.getString("largeIcon")));
+        String diary = files.get("diary.txt");
+        assertTrue(diary, diary.contains("watch not connected") && diary.contains("→ 200 m"));
+        assertEquals("log", files.get("ble_log.txt"));
     }
 
     @Test
-    public void otherMapsNotificationsAreNotNavigation() {
+    public void otherMapsNotificationsAreNotNavigation() throws Exception {
         post("Sharing your location", "Until you turn this off", Notification.CATEGORY_SERVICE, true);
         post("How was the cafe?", "200 m away", Notification.CATEGORY_RECOMMENDATION, false);
         assertEquals(0, MapsSamples.count(c));
+        String diary = saved().get("diary.txt");
+        assertTrue(diary, diary.contains("not navigation: clearable=false"));
         assertFalse(MapsCard.of("200 m", "Jl. A", null, null).empty());
     }
 }

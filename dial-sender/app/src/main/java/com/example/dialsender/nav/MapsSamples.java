@@ -31,9 +31,12 @@ import java.util.zip.ZipOutputStream;
  */
 public final class MapsSamples {
     private static final int MAX_LINES = 400, MAX_PICTURES = 100;
-    private static final String LINES = "samples.jsonl";
+    private static final String LINES = "samples.jsonl", DIARY = "diary.txt";
+    private static final int MAX_DIARY = 300_000;
 
     private static String last = "";
+    private static String lastEvent = "";
+    private static int repeats;
 
     private MapsSamples() {
     }
@@ -89,6 +92,29 @@ public final class MapsSamples {
         }
     }
 
+    /**
+     * What happened to each Maps update, with the time, to tell "Maps posted nothing" from "not recognised", "held
+     * back" and "watch not connected". The same event in a row is only counted.
+     */
+    public static synchronized void event(Context c, String what, String detail) {
+        if (what.equals(lastEvent)) {
+            repeats++;
+            return;
+        }
+        String time = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(new Date());
+        String s = (repeats > 0 ? time + " (" + repeats + " more: " + lastEvent + ")\n" : "")
+                + time + " " + what + (detail.isEmpty() ? "" : " | " + detail.replace('\n', ' ')) + "\n";
+        lastEvent = what;
+        repeats = 0;
+        File d = dir(c), f = new File(d, DIARY);
+        if (!d.isDirectory() && !d.mkdirs()) return;
+        try (OutputStream out = new FileOutputStream(f, f.length() < MAX_DIARY)) { // full: start again
+            out.write(s.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException ignored) {
+            // As above.
+        }
+    }
+
     public static synchronized int count(Context c) {
         try {
             return count(new File(dir(c), LINES));
@@ -97,8 +123,12 @@ public final class MapsSamples {
         }
     }
 
-    public static synchronized void zip(Context c, OutputStream to) throws IOException {
+    /** @param bleLog the Bluetooth log, which is only in memory; it goes in as ble_log.txt */
+    public static synchronized void zip(Context c, String bleLog, OutputStream to) throws IOException {
         try (ZipOutputStream z = new ZipOutputStream(to)) {
+            z.putNextEntry(new ZipEntry("ble_log.txt"));
+            z.write(bleLog.getBytes(StandardCharsets.UTF_8));
+            z.closeEntry();
             File[] files = dir(c).listFiles();
             if (files == null) return;
             for (File f : files) {
@@ -116,6 +146,8 @@ public final class MapsSamples {
         File[] files = dir(c).listFiles();
         if (files != null) for (File f : files) f.delete();
         last = "";
+        lastEvent = "";
+        repeats = 0;
     }
 
     private static int count(File f) throws IOException {

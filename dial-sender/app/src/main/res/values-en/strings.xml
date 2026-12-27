@@ -1666,5 +1666,4 @@ The dial is saved either way. To bring it down, shrink the animation\'s area or 
     <string name="devtools_maps_section">GOOGLE MAPS EXAMPLES</string>
     <string name="devtools_maps_hint">While Google Maps guides you, its notifications are kept here to learn how it shows each turn. They contain road names and stay on this phone until you save or clear them.</string>
     <string name="devtools_maps_count">%1$d examples</string>
-    <string name="devtools_maps_none">No examples yet: start a route in Google Maps</string>
 </resources>

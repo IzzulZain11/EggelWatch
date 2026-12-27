@@ -152,6 +152,7 @@ public class BleManager {
     private int writeRetryCount = 0;
     private static final int MAX_WRITE_RETRIES = 3;
     private static final long WRITE_TIMEOUT_MS = 5000;
+    private static final long WRITE_RETRY_MS = 300;
     private final Runnable writeWatchdogRunnable = this::handleWriteTimeout;
 
     // File transfer
@@ -1030,11 +1031,14 @@ public class BleManager {
         @Override
         public void onCharacteristicWrite(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic, int status) {
             handler.removeCallbacks(writeWatchdogRunnable);
-            writeRetryCount = 0;
             if (status == BluetoothGatt.GATT_SUCCESS) {
+                writeRetryCount = 0;
                 sendNextChunk();
             } else {
+                // Try the same chunk again, as after a timeout. Only logging it left isSending true for good:
+                // every later notification was queued and none left the phone until the next reconnection.
                 log("Write failed: status=" + status);
+                handler.postDelayed(writeWatchdogRunnable, WRITE_RETRY_MS);
             }
         }
     };
@@ -2817,6 +2821,7 @@ public class BleManager {
         writeRetryCount++;
         if (writeRetryCount > MAX_WRITE_RETRIES) {
             log("Write watchdog: max retries exceeded, aborting");
+            writeRetryCount = 0;
             isFileTransferActive = false;
             commandQueue.clear();
             isSending = false;

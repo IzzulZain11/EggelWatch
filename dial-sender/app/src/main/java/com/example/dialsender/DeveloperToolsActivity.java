@@ -205,17 +205,13 @@ public class DeveloperToolsActivity extends AppCompatActivity implements BleMana
 
     /** To Downloads, where the user can find it; to the app's own folder where Android does not allow that. */
     private void saveMaps() {
-        if (MapsSamples.count(this) == 0) {
-            Toast.makeText(this, R.string.devtools_maps_none, Toast.LENGTH_SHORT).show();
-            return;
-        }
         String name = "maps_samples_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".zip";
         File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
         String error = "";
         for (File dir : new File[] { downloads, getExternalFilesDir(null) }) {
             File f = new File(dir, name);
             try (java.io.OutputStream out = new java.io.FileOutputStream(f)) {
-                MapsSamples.zip(this, out);
+                MapsSamples.zip(this, BleManager.getLogText(), out);
                 Toast.makeText(this, getString(R.string.devtools_saved_fmt, f.getAbsolutePath()), Toast.LENGTH_LONG).show();
                 return;
             } catch (Exception e) {

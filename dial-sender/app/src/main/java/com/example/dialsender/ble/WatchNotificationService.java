@@ -48,6 +48,7 @@ public class WatchNotificationService extends NotificationListenerService {
             if (PREF_NOTIF_PACKAGES.equals(key)) reloadPackages();
         };
         prefs.registerOnSharedPreferenceChangeListener(prefListener);
+        MapsSamples.event(this, "listener connected, process " + android.os.Process.myPid(), "");
     }
 
     @Override
@@ -56,6 +57,9 @@ public class WatchNotificationService extends NotificationListenerService {
         if (prefs != null && prefListener != null) {
             prefs.unregisterOnSharedPreferenceChangeListener(prefListener);
         }
+        MapsSamples.event(this, "listener disconnected", "");
+        // Ask for it back: some phones unbind it to save battery and would leave it so.
+        requestRebind(new android.content.ComponentName(this, WatchNotificationService.class));
     }
 
     private void reloadPackages() {
@@ -72,7 +76,14 @@ public class WatchNotificationService extends NotificationListenerService {
         // Before the connection check: examples are worth keeping without the watch too.
         if (isNavigation(sbn)) {
             if (enabledPackages.contains(pkg)) onNavigation(sbn);
+            else MapsSamples.event(this, "maps is off in Message Notifications", "");
             return;
+        }
+        if (MapsCard.PACKAGE.equals(pkg)) {
+            Notification n = sbn.getNotification();
+            MapsSamples.event(this, "not navigation: clearable=" + sbn.isClearable() + " category=" + n.category
+                    + " flags=" + Integer.toHexString(n.flags) + screen(),
+                    n.extras.getCharSequence(NotificationCompat.EXTRA_TITLE) + " / " + n.extras.getCharSequence(NotificationCompat.EXTRA_TEXT));
         }
 
         BleManager ble = BleManager.getInstance(getApplicationContext());
@@ -109,7 +120,9 @@ public class WatchNotificationService extends NotificationListenerService {
 
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
-        if (sbn != null && isNavigation(sbn)) pacer.reset();
+        if (sbn == null || !isNavigation(sbn)) return;
+        pacer.reset();
+        MapsSamples.event(this, "maps removed its notification" + screen(), "");
     }
 
     /** Google Maps while it guides; not its downloads or location sharing, which are ongoing too. */
@@ -140,9 +153,22 @@ public class WatchNotificationService extends NotificationListenerService {
         MapsSamples.add(this, n, android.os.Build.VERSION.SDK_INT >= 26 ? n.getChannelId() : "", large, icon, card);
 
         BleManager ble = BleManager.getInstance(getApplicationContext());
-        if (!ble.isSessionReady() || card.watchTitle().isEmpty()) return;
-        if (pacer.offer(card, android.os.SystemClock.elapsedRealtime()))
+        String detail = card.watchTitle() + " / " + card.road;
+        if (card.watchTitle().isEmpty()) {
+            MapsSamples.event(this, "no text" + screen(), "");
+        } else if (!ble.isSessionReady()) {
+            MapsSamples.event(this, "watch not connected" + screen(), detail);
+        } else if (pacer.offer(card, android.os.SystemClock.elapsedRealtime())) {
             ble.sendNotification(CATEGORY_MESSAGE, card.watchTitle(), card.watchBody(), sbn.getPackageName());
+            MapsSamples.event(this, "sent " + card.watchTitle() + screen(), card.road);
+        } else {
+            MapsSamples.event(this, "held back" + screen(), detail);
+        }
+    }
+
+    private String screen() {
+        android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+        return pm != null && pm.isInteractive() ? ", screen on" : ", screen off";
     }
 
     /** The large icon as readable pixels, at most 256 px a side, or null. */

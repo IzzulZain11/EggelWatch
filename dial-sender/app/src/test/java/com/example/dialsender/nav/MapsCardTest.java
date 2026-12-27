@@ -57,6 +57,15 @@ public class MapsCardTest {
         assertEquals("10 min · 3.2 km", c.trip);
     }
 
+    /** The first card of a real route, as the watch showed it. */
+    @Test
+    public void theStartOfARouteHasNoDistance() {
+        MapsCard c = MapsCard.of("0 m", "ke arah Jl. Sudirman", "29 mnt · 2,0 km · PWT: 11.14", Turn.STRAIGHT);
+        assertEquals("↑", c.watchTitle());
+        assertEquals("ke arah Jl. Sudirman\n29 mnt · 2,0 km · PWT: 11.14", c.watchBody());
+        assertEquals(-1, c.metres, 0);
+    }
+
     @Test
     public void cutOnACharacter() {
         assertEquals("→→", MapsCard.cut("→→→", 8));

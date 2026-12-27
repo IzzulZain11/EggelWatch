@@ -71,7 +71,12 @@ public final class MapsCard {
         if (m != null) {
             distance = m.group();
             metres = metres(m.group(1), m.group(2));
-            String left = trimSeparators((inTitle ? t : x).replace(distance, " "));
+            String written = distance;
+            if (metres == 0) { // how a route starts, before Maps knows; seen on the watch as "↑ 0 m"
+                metres = -1;
+                distance = "";
+            }
+            String left = trimSeparators((inTitle ? t : x).replace(written, " "));
             if (inTitle) t = left;
             else x = left;
         }
