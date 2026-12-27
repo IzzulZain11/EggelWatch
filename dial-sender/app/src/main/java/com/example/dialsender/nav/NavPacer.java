@@ -11,39 +11,54 @@ public final class NavPacer {
     /** Silence this long means the trip ended. */
     static final long TRIP_MS = 10 * 60 * 1000;
 
-    private MapsCard sent;
-    private int sentStage;
-    private double closest;
+    /**
+     * The last turn and the last "head towards X" that were sent. At the start of a route Maps swaps between the
+     * two every few seconds, so each is compared with its own kind.
+     */
+    private MapsCard turn, heading;
+    private int turnStage;
+    private double closest = -1;
     private long sentAt, seenAt;
 
     /** True when this card should be sent now; it then counts as sent. */
     public synchronized boolean offer(MapsCard c, long now) {
-        if (sent != null && now - seenAt > TRIP_MS) reset();
+        if (now - seenAt > TRIP_MS) reset();
         seenAt = now;
-        if (sent != null && now - sentAt < GAP_MS) return false;
-        if (sent != null && c.empty()) return false; // "Rerouting…" between two turns
+        boolean started = turn != null || heading != null;
+        if (started && now - sentAt < GAP_MS) return false;
+        if (started && c.empty()) return false; // "Rerouting…" between two turns
 
-        int stage = stage(c.metres);
-        boolean fresh = sent == null
-                || !c.road.equals(sent.road)
-                || c.arriving && !sent.arriving
-                || c.turn != null && c.turn != sent.turn
-                || c.metres >= 0 && closest >= 0 && c.metres > closest + Math.max(100, closest * 0.5);
-        boolean nearer = c.metres >= 0 && stage > sentStage;
-        if (c.metres >= 0 && (fresh || closest < 0 || c.metres < closest)) closest = c.metres;
-        if (!fresh && !nearer) return false;
-
-        if (fresh && c.metres < 0) closest = -1;
-        sent = c;
-        sentStage = stage;
+        if (isHeading(c)) {
+            if (heading != null && c.road.equals(heading.road)) return false;
+            if (turn != null && c.road.equals(turn.road) && c.turn == turn.turn) return false; // its distance is missing
+            heading = c;
+            turn = null; // the watch now shows the heading, so the turn after it is news again
+        } else {
+            int stage = stage(c.metres);
+            boolean fresh = turn == null
+                    || !c.road.equals(turn.road)
+                    || c.arriving && !turn.arriving
+                    || c.turn != null && c.turn != turn.turn
+                    || c.metres >= 0 && closest >= 0 && c.metres > closest + Math.max(100, closest * 0.5);
+            boolean nearer = c.metres >= 0 && stage > turnStage;
+            if (fresh || c.metres >= 0 && (closest < 0 || c.metres < closest)) closest = c.metres;
+            if (!fresh && !nearer) return false;
+            turn = c;
+            turnStage = stage;
+        }
         sentAt = now;
         return true;
     }
 
     public synchronized void reset() {
-        sent = null;
-        sentStage = 0;
+        turn = heading = null;
+        turnStage = 0;
         closest = -1;
+    }
+
+    /** "Head towards X", which has no distance; Maps draws it as a straight arrow. */
+    private static boolean isHeading(MapsCard c) {
+        return c.metres < 0 && c.turn == Turn.STRAIGHT && !c.arriving;
     }
 
     private static int stage(double metres) {

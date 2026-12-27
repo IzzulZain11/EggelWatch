@@ -55,4 +55,32 @@ public class NavPacerTest {
         now += NavPacer.TRIP_MS + 1;
         assertTrue(offer("300 m", "Jl. A", Turn.RIGHT));
     }
+
+    /** How a real route started: Maps swapped between the two for two minutes. Road names are made up. */
+    @Test
+    public void swappingBetweenHeadingAndTurnBuzzesOnce() {
+        assertTrue(offer("0 m", "ke arah Gg. A", Turn.STRAIGHT));
+        now += 5_000;
+        assertTrue(offer("90 m", "Jl. B", Turn.RIGHT));
+        for (int i = 0; i < 5; i++) {
+            now += 10_000;
+            assertFalse(offer("", "ke arah Gg. A", Turn.STRAIGHT));
+            now += 10_000;
+            assertFalse(offer("90 m", "Jl. B", Turn.RIGHT));
+        }
+        now += 10_000;
+        assertTrue("closer", offer("40 m", "Jl. B", Turn.RIGHT));
+    }
+
+    @Test
+    public void aRerouteShowsTheNewHeadingAndThenTheTurnAgain() {
+        assertTrue(offer("0 m", "ke arah Gg. A", Turn.STRAIGHT));
+        now += 5_000;
+        assertTrue(offer("40 m", "Jl. B", Turn.RIGHT));
+        now += 5_000;
+        assertFalse(offer("", "Mengubah rute...", null));
+        assertTrue(offer("0 m", "ke arah Gg. C", Turn.STRAIGHT));
+        now += 5_000;
+        assertTrue(offer("40 m", "Jl. B", Turn.RIGHT));
+    }
 }
