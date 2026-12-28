@@ -1661,4 +1661,9 @@ El dial queda guardado. Para bajarlo, reduce el área o los fotogramas de la ani
     <string name="dials_cjk_send_again">Enviar de nuevo</string>
     <string name="dials_skip_backup">Omitir</string>
     <string name="dials_font_unreadable">No se pudo leer la fuente del reloj</string>
+    <string name="fw_locked_title">Bloqueado en esta versión</string>
+    <string name="fw_locked">El envío de firmware y de paquetes de fuente, interfaz o GPS está desactivado en esta versión de Fogg: ninguno se ha comprobado en el Tempo 4 Active, y un archivo equivocado puede dejar el reloj inservible.</string>
+    <string name="devtools_maps_section">EJEMPLOS DE GOOGLE MAPS</string>
+    <string name="devtools_maps_hint">Mientras Google Maps te guía, aquí se guardan sus notificaciones para aprender cómo muestra cada giro. Contienen nombres de calles y no salen de este teléfono hasta que las guardes o las borres.</string>
+    <string name="devtools_maps_count">%1$d ejemplos</string>
 </resources>

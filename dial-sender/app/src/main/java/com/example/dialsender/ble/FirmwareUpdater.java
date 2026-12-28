@@ -85,6 +85,10 @@ public final class FirmwareUpdater {
 
     /** Update the watch at this address (running its normal firmware, or already in its loader). */
     public void start(String address) {
+        if (FirmwareLock.locked()) {
+            fail("locked");
+            return;
+        }
         oldAddress = address;
         BluetoothAdapter a = adapter();
         if (a == null) {
@@ -96,6 +100,10 @@ public final class FirmwareUpdater {
 
     /** An update that stopped half way: the watch sits in its loader; find any and go on. */
     public void repair() {
+        if (FirmwareLock.locked()) {
+            fail("locked");
+            return;
+        }
         anyLoader = true;
         searchLoader();
     }

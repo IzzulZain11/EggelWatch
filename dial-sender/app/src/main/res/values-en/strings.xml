@@ -1661,4 +1661,9 @@ The dial is saved either way. To bring it down, shrink the animation\'s area or 
     <string name="dials_cjk_send_again">Send again</string>
     <string name="dials_skip_backup">Skip</string>
     <string name="dials_font_unreadable">The watch\'s font could not be read</string>
+    <string name="fw_locked_title">Locked in this version</string>
+    <string name="fw_locked">Sending firmware, font, UI or GPS packs is switched off in this version of Fogg: none of them has been checked on the Tempo 4 Active, and a wrong file can leave the watch unusable.</string>
+    <string name="devtools_maps_section">GOOGLE MAPS EXAMPLES</string>
+    <string name="devtools_maps_hint">While Google Maps guides you, its notifications are kept here to learn how it shows each turn. They contain road names and stay on this phone until you save or clear them.</string>
+    <string name="devtools_maps_count">%1$d examples</string>
 </resources>

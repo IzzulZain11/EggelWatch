@@ -453,7 +453,9 @@ public class DeviceFragment extends Fragment implements BleManager.BleStateListe
             txtCustomImageSub.setText(getString(R.string.dev_custom_image_sub, 466, 466));
         }
 
-        if (txtFoggFirmwareSub != null) {
+        if (txtFoggFirmwareSub != null && com.example.dialsender.ble.FirmwareLock.locked()) {
+            txtFoggFirmwareSub.setText(R.string.fw_locked_title);
+        } else if (txtFoggFirmwareSub != null) {
             String flag = requireContext().getSharedPreferences("dial_sender_prefs", Context.MODE_PRIVATE)
                     .getString("device_info_firmware_flag", "");
             java.util.List<com.example.dialsender.ble.FoggPatches.Entry> patches =
@@ -1047,6 +1049,7 @@ public class DeviceFragment extends Fragment implements BleManager.BleStateListe
 
     /** What the maker publishes for this watch, plus sending one from a file. */
     private void showPacks() {
+        if (firmwareLocked()) return;
         if (!bleManager.isSessionReady()) {
             Toast.makeText(requireContext(), getString(R.string.device_not_connected), Toast.LENGTH_SHORT).show();
             return;
@@ -1137,7 +1140,19 @@ public class DeviceFragment extends Fragment implements BleManager.BleStateListe
         return f.isEmpty() ? com.example.dialsender.ble.UfwFile.THUNDER : f;
     }
 
+    /** Says why and returns true while this fork's firmware lock is on. */
+    private boolean firmwareLocked() {
+        if (!com.example.dialsender.ble.FirmwareLock.locked()) return false;
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.fw_locked_title)
+                .setMessage(R.string.fw_locked)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+        return true;
+    }
+
     private void askFirmware(boolean repair) {
+        if (firmwareLocked()) return;
         if (runningUpdate != null) return;
         if (!repair && bleManager.getLastDeviceAddress() == null) {
             Toast.makeText(requireContext(), R.string.fw_not_connected, Toast.LENGTH_LONG).show();
@@ -1207,6 +1222,7 @@ public class DeviceFragment extends Fragment implements BleManager.BleStateListe
     }
 
     private void askFoggFirmware() {
+        if (firmwareLocked()) return;
         if (runningUpdate != null) return;
         AlertDialog wait = new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.fogg_fw_title)
@@ -1524,6 +1540,7 @@ public class DeviceFragment extends Fragment implements BleManager.BleStateListe
         String path = a == null ? null : a.getString(com.example.dialsender.OpenFileActivity.EXTRA_PATH);
         if (path == null) return;
         a.remove(com.example.dialsender.OpenFileActivity.EXTRA_PATH);
+        if (firmwareLocked()) return;
         String name = a.getString(com.example.dialsender.OpenFileActivity.EXTRA_NAME, "");
         String product = watchProduct();
         firmwareRepair = false;
@@ -1600,6 +1617,7 @@ public class DeviceFragment extends Fragment implements BleManager.BleStateListe
     }
 
     private void runFirmware(byte[] file) {
+        if (firmwareLocked()) return;
         String address = bleManager.getLastDeviceAddress();
         boolean repair = firmwareRepair;
         android.widget.ProgressBar bar = new android.widget.ProgressBar(requireContext(), null, android.R.attr.progressBarStyleHorizontal);
